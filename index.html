@@ -9,33 +9,34 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Planificador Emprende</title>
 <style>
-:root{--verde:#1f7a5c;--verde2:#16604a;--coral:#ff6b57;--crema:#fbf6ee;--tinta:#22302b;--gris:#6b7872;--linea:#e6dfd2;--card:#fff}
+:root{--verde:#1f7a5c;--verde2:#16604a;--coral:#ff6b57;--coral2:#b83a2a;--crema:#fbf6ee;--tinta:#22302b;--gris:#6b7872;--linea:#e6dfd2;--card:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--crema);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:76px}
 header{background:var(--verde);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;display:flex;justify-content:space-between;align-items:center}
 header h1{font-size:18px;margin:0}
-header .racha{background:#ffffff26;border-radius:99px;padding:4px 12px;font-size:14px}
+header .racha{background:#0000002e;border-radius:99px;padding:4px 12px;font-size:14px}
+main:focus{outline:none}
 main{max-width:560px;margin:0 auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--linea);border-radius:16px;padding:16px;margin-bottom:14px}
 .sem{color:var(--gris);font-size:13px}
 h2{margin:2px 0 8px;font-size:22px}
 .tag{display:inline-block;background:#e4f2ec;color:var(--verde2);border-radius:8px;padding:3px 10px;font-size:14px;margin:0 6px 6px 0}
-.tag.c{background:#ffe9e5;color:#c4402f}
+.tag.c{background:#ffe9e5;color:var(--coral2)}
 textarea,input{width:100%;border:1px solid var(--linea);border-radius:12px;padding:12px;font:inherit;background:#fff;color:var(--tinta)}
 textarea{min-height:150px;resize:vertical}
 label{display:block;font-size:14px;color:var(--gris);margin:12px 0 4px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 button{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--verde);color:#fff;flex:1;min-width:120px}
 button.sec{background:#fff;color:var(--verde);border:1.5px solid var(--verde)}
-button.c{background:var(--coral)}
-button.ok{background:#2e9e6f}
+button.c{background:var(--coral2)}
+button.ok{background:var(--verde2)}
 button:disabled{opacity:.35}
 .aviso{background:#fff4d6;border-radius:10px;padding:8px 12px;font-size:14px;margin-top:8px}
 .nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .nav button{flex:none;min-width:0;padding:8px 14px}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .dia{aspect-ratio:1;border-radius:12px;border:1.5px solid var(--linea);background:#fff;font-weight:700;font-size:16px;padding:0;color:var(--tinta);min-width:0;flex:none}
-.dia.rest{background:#f1ede4;color:var(--gris)}
+.dia.rest{background:#f1ede4;color:#56635d}
 .dia.hecho{background:var(--verde);color:#fff;border-color:var(--verde)}
 .dia.hoy{outline:3px solid var(--coral)}
 nav#nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--linea);display:flex;padding-bottom:env(safe-area-inset-bottom)}
@@ -50,7 +51,7 @@ nav#nav button.on{color:var(--verde);box-shadow:inset 0 3px var(--verde)}
 </head>
 <body>
 <header><h1 id="titulo">Planificador Emprende</h1><span class="racha" id="racha"></span></header>
-<main id="app"></main>
+<main id="app" tabindex="-1"></main>
 <nav id="nav">
   <button data-t="hoy">Hoy</button>
   <button data-t="mes">Mes</button>

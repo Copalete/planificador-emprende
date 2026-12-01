@@ -128,11 +128,11 @@ function vistaPerfil(primera) {
   return `<div class="card">
     <h2>${primera ? 'Bienvenido/a 👋' : 'Mi negocio'}</h2>
     <div class="sem">${primera ? 'Cuéntanos de tu emprendimiento y completamos los textos por ti.' : 'Estos datos rellenan los textos automáticamente.'}</div>
-    <label>Nombre de tu marca</label><input id="f-marca" value="${esc(p.marca)}" placeholder="Ej: Dulce Hogar">
-    <label>Qué vendes (corto)</label><input id="f-vende" value="${esc(p.vende)}" placeholder="Ej: tortas artesanales">
-    <label>Tu nombre</label><input id="f-nombre" value="${esc(p.nombre)}" placeholder="Ej: Sofía">
-    <label>Usuario de Instagram (sin @)</label><input id="f-usuario" value="${esc(p.usuario)}" placeholder="dulcehogar">
-    <label>Fecha de inicio de tu mes</label><input id="f-inicio" type="date" value="${p.inicio || hoyISO()}">
+    <label for="f-marca">Nombre de tu marca</label><input id="f-marca" value="${esc(p.marca)}" placeholder="Ej: Dulce Hogar">
+    <label for="f-vende">Qué vendes (corto)</label><input id="f-vende" value="${esc(p.vende)}" placeholder="Ej: tortas artesanales">
+    <label for="f-nombre">Tu nombre</label><input id="f-nombre" value="${esc(p.nombre)}" placeholder="Ej: Sofía">
+    <label for="f-usuario">Usuario de Instagram (sin @)</label><input id="f-usuario" value="${esc(p.usuario)}" placeholder="dulcehogar">
+    <label for="f-inicio">Fecha de inicio de tu mes</label><input id="f-inicio" type="date" value="${p.inicio || hoyISO()}">
     <div class="btns"><button id="guardar">${primera ? 'Empezar mi mes' : 'Guardar'}</button></div>
     ${primera ? '' : `<div class="btns"><button class="sec" id="reiniciar">Reiniciar progreso</button></div>`}
   </div>
@@ -141,10 +141,15 @@ function vistaPerfil(primera) {
 }
 
 function render() {
+  const app = $('#app'), act = document.activeElement, dentro = app.contains(act), idFoco = dentro ? act.id : '';
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
   $('#racha').textContent = S.perfil.inicio ? '🔥 ' + racha() + (racha() === 1 ? ' día' : ' días') : '';
-  $('#app').innerHTML = tab === 'hoy' ? vistaHoy() : tab === 'mes' ? vistaMes() : vistaPerfil(false);
+  app.innerHTML = tab === 'hoy' ? vistaHoy() : tab === 'mes' ? vistaMes() : vistaPerfil(false);
   enlazar();
+  if (dentro) { // innerHTML destruye el control enfocado: devolver el foco al equivalente o al contenido
+    const e = idFoco && document.getElementById(idFoco);
+    (e && !e.disabled ? e : app).focus({ preventScroll: true });
+  }
 }
 
 function enlazar() {
@@ -163,7 +168,7 @@ function enlazar() {
   on('#guardar', () => {
     const v = (i) => $(i).value.trim();
     S.perfil = { marca: v('#f-marca'), vende: v('#f-vende'), nombre: v('#f-nombre'), usuario: v('#f-usuario'), inicio: v('#f-inicio') || hoyISO() };
-    S.textos = {}; // los textos se regeneran con los datos nuevos
+    // S.textos se conserva: son ediciones del usuario. Los textos sin editar se rellenan solos con los datos nuevos.
     save(); sel = null; tab = 'hoy'; render(); toast('Guardado');
   });
   on('#activar', async () => {
