@@ -2,8 +2,21 @@
 const KEY = 'planificador-v1';
 const $ = (s) => document.querySelector(s);
 const blank = { perfil: { marca: '', vende: '', nombre: '', usuario: '', inicio: '' }, hechos: {}, textos: {} };
-let S;
-try { S = Object.assign({}, blank, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = { ...blank }; }
+const esObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
+function cargar() { // solo acepta datos con la forma esperada: un valor corrupto no debe dejar la app en blanco
+  let r = {};
+  try { r = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  if (!esObj(r)) r = {};
+  const perfil = {};
+  for (const k of Object.keys(blank.perfil)) perfil[k] = esObj(r.perfil) && typeof r.perfil[k] === 'string' ? r.perfil[k] : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(perfil.inicio) || isNaN(new Date(perfil.inicio + 'T00:00:00'))) perfil.inicio = '';
+  const textos = {};
+  if (esObj(r.textos)) for (const k of Object.keys(r.textos)) if (typeof r.textos[k] === 'string') textos[k] = r.textos[k];
+  const out = { perfil, hechos: esObj(r.hechos) ? r.hechos : {}, textos };
+  if (typeof r.clave === 'string') out.clave = r.clave;
+  return out;
+}
+let S = cargar();
 // Devuelve true si se guardó. Si no hay espacio o el almacenamiento está bloqueado, avisa en vez de aparentar éxito.
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('No se pudo guardar: sin espacio en el teléfono', 4000); return false; } };
 let tab = 'hoy', sel = null;
@@ -52,6 +65,7 @@ function rellenar(t) {
 }
 const textoDe = (d) => (S.textos[d.d] != null ? S.textos[d.d] : rellenar(d.texto));
 const faltan = (t) => (t.match(/\[[^\]]+\]/g) || []).length;
+const textoFaltan = (f) => 'Te faltan ' + f + ' dato' + (f === 1 ? '' : 's') + ' por completar: lo que está entre [corchetes].';
 
 function racha() {
   let n = 0, d = Math.min(dayNumber(), 30);
@@ -77,9 +91,9 @@ function vistaHoy() {
   const hist = d.historias.map((h) => `<span class="tag c">${esc(h)}</span>`).join('');
   return `
   ${nota}
-  <div class="nav"><button class="sec" id="prev" ${sel <= 1 ? 'disabled' : ''}>←</button>
+  <div class="nav"><button class="sec" id="prev" aria-label="Día anterior" ${sel <= 1 ? 'disabled' : ''}>←</button>
     <strong>Día ${d.d} de 30${d.d === real ? ' · hoy' : ''}</strong>
-    <button class="sec" id="next" ${sel >= 30 ? 'disabled' : ''}>→</button></div>
+    <button class="sec" id="next" aria-label="Día siguiente" ${sel >= 30 ? 'disabled' : ''}>→</button></div>
   <div class="card">
     <div class="sem">${esc(d.semana)} · objetivo: ${esc(d.objetivo)}</div>
     ${d.rest ? `<h2>Día de descanso</h2><div class="rest-box">Hoy solo historias.</div>` : `<h2>${esc(d.feed)}</h2>`}
@@ -87,7 +101,7 @@ function vistaHoy() {
     ${d.rest ? '' : `
     <label for="txt">Texto para el post (puedes editarlo)</label>
     <textarea id="txt">${esc(txt)}</textarea>
-    ${f ? `<div class="aviso">Te faltan ${f} dato${f > 1 ? 's' : ''} por completar: lo que está entre [corchetes].</div>` : ''}
+    <div class="aviso" id="faltan" role="status" ${f ? '' : 'hidden'}>${textoFaltan(f)}</div>
     <div class="btns"><button id="copiar">Copiar texto</button><button class="sec" id="wa">Enviar por WhatsApp</button></div>`}
     <div class="btns"><button class="${S.hechos[d.d] ? 'ok' : 'c'}" id="hecho">${S.hechos[d.d] ? '✓ Hecho (toca para desmarcar)' : 'Marcar como hecho'}</button></div>
   </div>
@@ -97,17 +111,17 @@ function vistaHoy() {
 function cajaClave() {
   return `<label for="f-clave">Clave de licencia</label>
     <input id="f-clave" placeholder="PLAN-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false">
-    <div class="aviso" id="clave-msg" hidden></div>
+    <div class="aviso" id="clave-msg" role="status" hidden></div>
     <div class="btns"><button id="activar">Activar</button></div>`;
 }
 function vistaBloqueo(real) {
   const d = DIAS[sel - 1];
-  return `<div class="nav"><button class="sec" id="prev" ${sel <= 1 ? 'disabled' : ''}>←</button>
+  return `<div class="nav"><button class="sec" id="prev" aria-label="Día anterior" ${sel <= 1 ? 'disabled' : ''}>←</button>
     <strong>Día ${d.d} de 30${d.d === real ? ' · hoy' : ''}</strong>
-    <button class="sec" id="next" ${sel >= 30 ? 'disabled' : ''}>→</button></div>
+    <button class="sec" id="next" aria-label="Día siguiente" ${sel >= 30 ? 'disabled' : ''}>→</button></div>
   <div class="card">
     <div class="sem">${esc(d.semana)} · objetivo: ${esc(d.objetivo)}</div>
-    <h2>🔒 ${d.rest ? 'Día de descanso' : 'Contenido completo'}</h2>
+    <h2><span aria-hidden="true">🔒</span> ${d.rest ? 'Día de descanso' : 'Contenido completo'}</h2>
     <div class="sem">Los primeros ${FREE} días son gratis. Ingresa la clave que recibiste con tu compra para abrir los 30 días.</div>
     ${cajaClave()}
   </div>`;
@@ -117,18 +131,20 @@ function vistaMes() {
   const real = dayNumber(), hechos = Object.keys(S.hechos).filter((k) => S.hechos[k]).length;
   let g = '';
   DIAS.forEach((d) => {
-    g += `<button class="dia ${d.rest ? 'rest' : ''} ${S.hechos[d.d] ? 'hecho' : ''} ${d.d === real ? 'hoy' : ''}" data-d="${d.d}">${bloqueado(d.d) ? '🔒' : d.d}</button>`;
+    const blq = bloqueado(d.d), hec = S.hechos[d.d];
+    const est = [blq ? 'requiere licencia' : '', d.rest ? 'descanso' : '', hec ? 'hecho' : '', d.d === real ? 'hoy' : ''].filter(Boolean).join(', ');
+    g += `<button class="dia ${d.rest ? 'rest' : ''} ${hec ? 'hecho' : ''} ${d.d === real ? 'hoy' : ''}" data-d="${d.d}" aria-label="Día ${d.d}${est ? ', ' + est : ''}"${d.d === real ? ' aria-current="date"' : ''}>${d.d}<small aria-hidden="true">${blq ? '🔒' : hec ? '✓' : d.rest ? '☾' : ''}</small></button>`;
   });
   return `<div class="card"><strong>${hechos} de 30 días hechos</strong>
-    <div class="prog"><i style="width:${hechos / 30 * 100}%"></i></div>
-    <span class="sem">Gris = descanso · Verde = hecho · Borde coral = hoy</span></div>
+    <div class="prog" role="progressbar" aria-label="Días hechos" aria-valuemin="0" aria-valuemax="30" aria-valuenow="${hechos}"><i style="width:${hechos / 30 * 100}%"></i></div>
+    <span class="sem">✓ hecho · ☾ descanso · 🔒 requiere licencia · borde coral = hoy</span></div>
     <div class="grid">${g}</div>`;
 }
 
 function vistaPerfil(primera) {
   const p = S.perfil;
   return `<div class="card">
-    <h2>${primera ? 'Bienvenido/a 👋' : 'Mi negocio'}</h2>
+    <h2>${primera ? 'Bienvenido/a <span aria-hidden="true">👋</span>' : 'Mi negocio'}</h2>
     <div class="sem">${primera ? 'Cuéntanos de tu emprendimiento y completamos los textos por ti.' : 'Estos datos rellenan los textos automáticamente.'}</div>
     <label for="f-marca">Nombre de tu marca</label><input id="f-marca" value="${esc(p.marca)}" placeholder="Ej: Dulce Hogar">
     <label for="f-vende">Qué vendes (corto)</label><input id="f-vende" value="${esc(p.vende)}" placeholder="Ej: tortas artesanales">
@@ -138,13 +154,16 @@ function vistaPerfil(primera) {
     <div class="btns"><button id="guardar">${primera ? 'Empezar mi mes' : 'Guardar'}</button></div>
     ${primera ? '' : `<div class="btns"><button class="sec" id="reiniciar">Reiniciar progreso</button></div>`}
   </div>
-  ${primera ? '' : `<div class="card"><strong>Licencia</strong>${PREM ? '<div class="aviso" style="background:#e4f2ec">✓ Activa: tienes los 30 días.</div>' : cajaClave()}</div>`}
+  ${primera ? '' : `<div class="card"><strong>Licencia</strong>${PREM ? '<div class="aviso ok">✓ Activa: tienes los 30 días.</div>' : cajaClave()}</div>`}
   <div class="card sem">Todo se guarda solo en este teléfono. Funciona sin internet.</div>`;
 }
 
 function render() {
   const app = $('#app'), act = document.activeElement, dentro = app.contains(act), idFoco = dentro ? act.id : '';
-  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+  document.querySelectorAll('#nav button').forEach((b) => {
+    const on = b.dataset.t === tab; b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   $('#racha').textContent = S.perfil.inicio ? '🔥 ' + racha() + (racha() === 1 ? ' día' : ' días') : '';
   app.innerHTML = tab === 'hoy' ? vistaHoy() : tab === 'mes' ? vistaMes() : vistaPerfil(false);
   enlazar();
@@ -159,7 +178,11 @@ function enlazar() {
   on('#prev', () => { sel--; render(); });
   on('#next', () => { sel++; render(); });
   const txt = $('#txt');
-  if (txt) txt.oninput = () => { S.textos[sel] = txt.value; save(); };
+  if (txt) txt.oninput = () => {
+    S.textos[sel] = txt.value; save();
+    const n = faltan(txt.value), a = $('#faltan');
+    if (a) { a.hidden = !n; a.textContent = textoFaltan(n); }
+  };
   on('#copiar', async () => {
     try { await navigator.clipboard.writeText(txt.value); toast('Texto copiado'); }
     catch (e) { txt.select(); document.execCommand('copy'); toast('Texto copiado'); }
