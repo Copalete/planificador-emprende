@@ -146,10 +146,10 @@ function vistaPerfil(primera) {
   return `<div class="card">
     <h2>${primera ? 'Bienvenido/a <span aria-hidden="true">👋</span>' : 'Mi negocio'}</h2>
     <div class="sem">${primera ? 'Cuéntanos de tu emprendimiento y completamos los textos por ti.' : 'Estos datos rellenan los textos automáticamente.'}</div>
-    <label for="f-marca">Nombre de tu marca</label><input id="f-marca" value="${esc(p.marca)}" placeholder="Ej: Dulce Hogar">
+    <label for="f-marca">Nombre de tu marca</label><input id="f-marca" autocomplete="organization" value="${esc(p.marca)}" placeholder="Ej: Dulce Hogar">
     <label for="f-vende">Qué vendes (corto)</label><input id="f-vende" value="${esc(p.vende)}" placeholder="Ej: tortas artesanales">
-    <label for="f-nombre">Tu nombre</label><input id="f-nombre" value="${esc(p.nombre)}" placeholder="Ej: Sofía">
-    <label for="f-usuario">Usuario de Instagram (sin @)</label><input id="f-usuario" value="${esc(p.usuario)}" placeholder="dulcehogar">
+    <label for="f-nombre">Tu nombre</label><input id="f-nombre" autocomplete="given-name" value="${esc(p.nombre)}" placeholder="Ej: Sofía">
+    <label for="f-usuario">Usuario de Instagram (sin @)</label><input id="f-usuario" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(p.usuario)}" placeholder="dulcehogar">
     <label for="f-inicio">Fecha de inicio de tu mes</label><input id="f-inicio" type="date" value="${p.inicio || hoyISO()}">
     <div class="btns"><button id="guardar">${primera ? 'Empezar mi mes' : 'Guardar'}</button></div>
     ${primera ? '' : `<div class="btns"><button class="sec" id="reiniciar">Reiniciar progreso</button></div>`}
