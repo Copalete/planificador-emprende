@@ -4,7 +4,8 @@ const $ = (s) => document.querySelector(s);
 const blank = { perfil: { marca: '', vende: '', nombre: '', usuario: '', inicio: '' }, hechos: {}, textos: {} };
 let S;
 try { S = Object.assign({}, blank, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = { ...blank }; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+// Devuelve true si se guardó. Si no hay espacio o el almacenamiento está bloqueado, avisa en vez de aparentar éxito.
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('No se pudo guardar: sin espacio en el teléfono', 4000); return false; } };
 let tab = 'hoy', sel = null;
 
 const hoyISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -62,7 +63,8 @@ function racha() {
   }
   return n;
 }
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('v'); setTimeout(() => t.classList.remove('v'), 1800); }
+let toastT;
+function toast(m, ms = 1800) { const t = $('#toast'); t.textContent = m; t.classList.add('v'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('v'), ms); }
 
 function vistaHoy() {
   const real = dayNumber();
@@ -163,24 +165,24 @@ function enlazar() {
     catch (e) { txt.select(); document.execCommand('copy'); toast('Texto copiado'); }
   });
   on('#wa', () => window.open('https://wa.me/?text=' + encodeURIComponent(txt.value), '_blank'));
-  on('#hecho', () => { S.hechos[sel] = !S.hechos[sel]; save(); render(); if (S.hechos[sel]) toast('¡Muy bien! 🎉'); });
+  on('#hecho', () => { S.hechos[sel] = !S.hechos[sel]; const ok = save(); render(); if (ok && S.hechos[sel]) toast('¡Muy bien! 🎉'); });
   document.querySelectorAll('.dia').forEach((b) => (b.onclick = () => { sel = +b.dataset.d; tab = 'hoy'; render(); }));
   on('#guardar', () => {
     const v = (i) => $(i).value.trim();
     S.perfil = { marca: v('#f-marca'), vende: v('#f-vende'), nombre: v('#f-nombre'), usuario: v('#f-usuario'), inicio: v('#f-inicio') || hoyISO() };
     // S.textos se conserva: son ediciones del usuario. Los textos sin editar se rellenan solos con los datos nuevos.
-    save(); sel = null; tab = 'hoy'; render(); toast('Guardado');
+    const ok = save(); sel = null; tab = 'hoy'; render(); if (ok) toast('Guardado');
   });
   on('#activar', async () => {
     const msg = $('#clave-msg'), v = $('#f-clave').value;
     msg.hidden = false; msg.textContent = 'Verificando…';
     const r = await desbloquear(v);
-    if (r === true) { S.clave = v; save(); render(); toast('¡Licencia activada! 🎉'); }
+    if (r === true) { S.clave = v; const ok = save(); render(); if (ok) toast('¡Licencia activada! 🎉'); }
     else msg.textContent = r === 'nocrypto' ? 'Abre la app desde la dirección https para activar la clave.' : 'Clave no válida. Revisa que esté escrita igual que en tu compra.';
   });
   on('#reiniciar', () => {
     const b = $('#reiniciar');
-    if (b.dataset.seguro) { S.hechos = {}; S.textos = {}; save(); sel = null; tab = 'hoy'; render(); toast('Progreso reiniciado'); }
+    if (b.dataset.seguro) { S.hechos = {}; S.textos = {}; const ok = save(); sel = null; tab = 'hoy'; render(); if (ok) toast('Progreso reiniciado'); }
     else { b.dataset.seguro = 1; b.textContent = 'Toca de nuevo para confirmar'; }
   });
 }
